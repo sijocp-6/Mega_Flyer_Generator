@@ -402,11 +402,11 @@ function addHeader(doc, page, location, offerText, pageW, headerHeight, isFirstP
             poly.fillColor = getCMYKSwatch(doc, "Black", [0, 0, 0, 100]);
             poly.strokeColor = getSwatch(doc, "None");
 
-            // 2. Bazaar Logo (Bazzaar.ai) (W: 55.071 mm, H: 7.435 mm)
+            // 2. Bazaar Logo (Bazzaar.ai) (W: 55.071 mm, H: 7.435 mm, shifted 11.701mm left)
             if (File(ASSET_PATHS.bazaar.logo).exists) {
                 var logoW = 55.071;
                 var logoH = 7.435;
-                var logoX2 = pageW - 8;
+                var logoX2 = (pageW - 8) - 11.701;
                 var logoX1 = logoX2 - logoW;
                 var logoY1 = 4;
                 var logoY2 = logoY1 + logoH;
@@ -420,13 +420,13 @@ function addHeader(doc, page, location, offerText, pageW, headerHeight, isFirstP
                 } catch (e) {}
             }
 
-            // 3. 1 to 10 Badge Graphic (1 to 10.ai) (W: 76.096 mm, H: 68.997 mm)
+            // 3. 1 to 10 Badge Graphic (1 to 10.ai) (W: 76.096 mm, H: 68.997 mm, shifted 4.583mm down)
             if (File(ASSET_PATHS.bazaar.badge1To10).exists) {
                 var badgeW = 76.096;
                 var badgeH = 68.997;
                 var badgeX2 = pageW - 8;
                 var badgeX1 = badgeX2 - badgeW;
-                var badgeY1 = 12;
+                var badgeY1 = 12 + 4.583;
                 var badgeY2 = badgeY1 + badgeH;
 
                 var badgeFrame = page.rectangles.add();
