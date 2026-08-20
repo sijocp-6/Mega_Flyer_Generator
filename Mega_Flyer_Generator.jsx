@@ -1617,17 +1617,20 @@ function decorateBazaarTownMallPage(page, dims, config, isFirstPage, pageNum, is
             } catch (e) {}
         }
 
-        // 4. Vertical Red "Offer Valid" Date Text on Right Side (Rotated 90 degrees)
+        // 4. Vertical Red "Offer Valid" Date Text on Right Side (Rotated 90 degrees, single-line, 11pt, Left Aligned)
         var offerDateStr = (config && config.offerText && config.offerText !== "")
             ? config.offerText
             : "Offer valid from: 2026 Jan 02nd to 04th only";
 
         var offerDateFrame = page.textFrames.add();
-        offerDateFrame.geometricBounds = ["125mm", (pageW - 17) + "mm", "265mm", (pageW - 3) + "mm"];
+        // Unrotated horizontal bounds centered at [Y:175mm, X:196mm] so 90 deg rotation places it vertically beside badge [Y:100-250mm, X:190-202mm]
+        offerDateFrame.geometricBounds = ["169mm", "121mm", "181mm", "271mm"];
         offerDateFrame.contents = offerDateStr;
+
         var offerDatePara = offerDateFrame.paragraphs[0];
         offerDatePara.fillColor = getCMYKSwatch(doc, "OfferRed", COLOR_OFFER_RED);
         offerDatePara.pointSize = 11;
+        offerDatePara.leading = 13;
         offerDatePara.justification = Justification.LEFT_ALIGN;
         try { offerDatePara.appliedFont = app.fonts.itemByName(PRICE_FONT_NAME + "\t" + PRICE_FONT_STYLE); } catch (e) {}
         try { offerDateFrame.rotationAngle = 90; } catch (rotErr) {}
