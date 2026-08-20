@@ -1,5 +1,6 @@
 // Smart Supermarket Promotional Flyer Generator ExtendScript for Adobe InDesign
-// Version: 1.0 - Automated 2D Grid Occupancy, Hero Product Slotting & Collision Avoidance
+// Version: 1.1 - Automated 2D Grid Occupancy, Hero Product Slotting & Collision Avoidance
+// Fixed: Justification enum constants (RIGHT_ALIGN, CENTER_ALIGN) and Location options ("Al Quoz Mall", "Mango Market 6")
 // Compatible with InDesign CS6 through InDesign CC 2026+
 
 #target "InDesign"
@@ -184,8 +185,8 @@ function mainLogic() {
     var headerHeight = 35; // mm reserved for header
     var footerHeight = 25; // mm reserved for footer
     
-    addHeader(doc, page, config.brand, config.offerText, pageW, headerHeight);
-    addFooter(doc, page, config.brand, pageW, pageH, footerHeight);
+    addHeader(doc, page, config.location, config.offerText, pageW, headerHeight);
+    addFooter(doc, page, config.location, pageW, pageH, footerHeight);
 
     // Calculate Usable Product Grid Bounds
     var gridTop = MARGIN_TOP + headerHeight;
@@ -299,7 +300,7 @@ function placeProductCard(doc, page, product, slot, gridLeft, gridTop, cellW, ce
     var descPara = descFrame.paragraphs[0];
     try { descPara.appliedFont = app.fonts.itemByName(DESC_FONT_NAME + "\t" + DESC_FONT_STYLE); } catch (e) {}
     descPara.pointSize = isHero ? 10 : 8;
-    descPara.justification = Justification.CENTER_ALIGNMENT;
+    descPara.justification = Justification.CENTER_ALIGN;
 
     // Dynamic Collision Avoidance: Fit frame to content & adjust Y-offsets
     try {
@@ -346,7 +347,7 @@ function placeProductCard(doc, page, product, slot, gridLeft, gridTop, cellW, ce
     pricePara.fillColor = getSwatch(doc, "Paper");
     try { pricePara.appliedFont = app.fonts.itemByName(PRICE_FONT_NAME + "\t" + PRICE_FONT_STYLE); } catch (e) {}
     pricePara.pointSize = isHero ? 14 : 11;
-    pricePara.justification = Justification.CENTER_ALIGNMENT;
+    pricePara.justification = Justification.CENTER_ALIGN;
 
     // 5. Offer Badge Tag (Top-Right Badge)
     if (product.tagIndex !== undefined && ASSET_PATHS.tags[product.tagIndex]) {
@@ -373,15 +374,15 @@ function placeProductCard(doc, page, product, slot, gridLeft, gridTop, cellW, ce
 /**
  * HEADER AND FOOTER CREATION LOGIC
  */
-function addHeader(doc, page, brand, offerText, pageW, headerHeight) {
+function addHeader(doc, page, location, offerText, pageW, headerHeight) {
     // Header Banner Rectangle
     var headerRect = page.rectangles.add();
     headerRect.geometricBounds = ["0mm", "0mm", headerHeight + "mm", pageW + "mm"];
     headerRect.fillColor = getCMYKSwatch(doc, "OfferRed", COLOR_OFFER_RED);
     headerRect.strokeColor = getSwatch(doc, "None");
 
-    // Brand Logo Placement
-    var logoPath = (brand === "Mango Market") ? ASSET_PATHS.logos.mangoMarket6 : ASSET_PATHS.logos.alQuoz;
+    // Brand Logo Placement based on location selection
+    var logoPath = (location.indexOf("Mango Market 6") !== -1) ? ASSET_PATHS.logos.mangoMarket6 : ASSET_PATHS.logos.alQuoz;
     if (File(logoPath).exists) {
         var logoFrame = page.rectangles.add();
         logoFrame.geometricBounds = ["2mm", "10mm", (headerHeight - 2) + "mm", "70mm"];
@@ -399,13 +400,13 @@ function addHeader(doc, page, brand, offerText, pageW, headerHeight) {
     var p = offerFrame.paragraphs[0];
     p.fillColor = getSwatch(doc, "Paper");
     p.pointSize = 13;
-    p.justification = Justification.RIGHT_ALIGNMENT;
+    p.justification = Justification.RIGHT_ALIGN;
     try { p.appliedFont = app.fonts.itemByName(PRICE_FONT_NAME + "\t" + PRICE_FONT_STYLE); } catch (e) {}
 }
 
-function addFooter(doc, page, brand, pageW, pageH, footerHeight) {
+function addFooter(doc, page, location, pageW, pageH, footerHeight) {
     var footerY = pageH - footerHeight;
-    var footerPath = (brand === "Mango Market") ? ASSET_PATHS.footers.mangoFront : ASSET_PATHS.footers.alQuozFront;
+    var footerPath = (location.indexOf("Mango Market 6") !== -1) ? ASSET_PATHS.footers.mangoFront : ASSET_PATHS.footers.alQuozFront;
 
     if (File(footerPath).exists) {
         var footerFrame = page.rectangles.add();
@@ -419,9 +420,9 @@ function addFooter(doc, page, brand, pageW, pageH, footerHeight) {
         // Fallback text footer
         var textFooter = page.textFrames.add();
         textFooter.geometricBounds = [footerY + "mm", "15mm", pageH + "mm", (pageW - 15) + "mm"];
-        textFooter.contents = brand + " Supermarket - Terms & Conditions Apply";
+        textFooter.contents = location + " - Terms & Conditions Apply";
         var p = textFooter.paragraphs[0];
-        p.justification = Justification.CENTER_ALIGNMENT;
+        p.justification = Justification.CENTER_ALIGN;
         p.pointSize = 9;
     }
 }
@@ -452,15 +453,15 @@ function showSmartDialog() {
     var txtRows = grpGrid.add("edittext", undefined, "4");
     txtRows.characters = 3;
 
-    // Brand Group
-    var pnlBrand = dlg.add("panel", undefined, "Branding & Background");
+    // Location / Brand Group (Matching Mega Flyer Generator options)
+    var pnlBrand = dlg.add("panel", undefined, "Location & Background Setup");
     pnlBrand.orientation = "column";
     pnlBrand.alignChildren = ["left", "top"];
 
-    var grpBrand = pnlBrand.add("group");
-    grpBrand.add("statictext", undefined, "Supermarket Brand:");
-    var drpBrand = grpBrand.add("dropdownlist", undefined, ["Al Madina", "Mango Market"]);
-    drpBrand.selection = 0;
+    var grpLocation = pnlBrand.add("group");
+    grpLocation.add("statictext", undefined, "Location:");
+    var drpLocation = grpLocation.add("dropdownlist", undefined, ["Al Quoz Mall", "Mango Market 6"]);
+    drpLocation.selection = 0;
 
     var grpBg = pnlBrand.add("group");
     grpBg.add("statictext", undefined, "Background Color:");
@@ -493,7 +494,7 @@ function showSmartDialog() {
         pageSize: sizeKey,
         cols: parseInt(txtCols.text, 10) || 4,
         rows: parseInt(txtRows.text, 10) || 4,
-        brand: drpBrand.selection.text,
+        location: drpLocation.selection.text,
         bgColorRGB: PAGE_BACKGROUND_COLORS[drpBg.selection.index].rgb,
         offerText: txtOffer.text
     };
