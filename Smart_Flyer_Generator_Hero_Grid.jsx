@@ -1,6 +1,5 @@
 // Smart Supermarket Promotional Flyer Generator ExtendScript for Adobe InDesign
-// Version: 1.2 - Automated 2D Grid Occupancy, Hero Product Slotting & Collision Avoidance
-// Fixed: Safe corner radius application for InDesign DOM compatibility
+// Version: 1.4 - Added "Bazaar Town Mall" Location with Custom Curved Header, 1-to-10 Badge, and Custom Page Dimensions
 // Compatible with InDesign CS6 through InDesign CC 2026+
 
 #target "InDesign"
@@ -33,7 +32,15 @@ var ASSET_PATHS = {
     shopOpens: "E:\\PERSONAL TEMP\\ELEMENTS\\Tag Asets\\Links\\Shope Opens.psd",
     logos: {
         alQuoz: "E:\\PERSONAL TEMP\\ELEMENTS\\Al Madina.png",
-        mangoMarket6: "E:\\PERSONAL TEMP\\ELEMENTS\\Mango.png"
+        mangoMarket6: "E:\\PERSONAL TEMP\\ELEMENTS\\Mango.png",
+        bazaarTownMall: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\Bazzaar.ai"
+    },
+    bazaar: {
+        logo: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\Bazzaar.ai",
+        badge1To10: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\1 to 10.ai",
+        frontFooter: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\Front Page Footer.ai",
+        innerFooter: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\Inner Footer.ai",
+        innerHeader: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\Inner Footer Header.ai"
     },
     footers: {
         alQuozFront: "E:\\PERSONAL TEMP\\ELEMENTS\\Al Quoz Footers\\Front Page Footer-01.png",
@@ -80,7 +87,6 @@ var PAGE_BACKGROUND_COLORS = [
 
 /**
  * 2D GRID OCCUPANCY MATRIX CLASS
- * Handles automatic hero placement (2x2 slots) and standard product placement (1x1 slots)
  */
 function LayoutGridMatrix(cols, rows) {
     this.cols = cols;
@@ -104,7 +110,7 @@ LayoutGridMatrix.prototype.findSlot = function(spanCols, spanRows) {
             }
         }
     }
-    return null; // Matrix full for requested size
+    return null;
 };
 
 LayoutGridMatrix.prototype.isFree = function(startRow, startCol, spanCols, spanRows) {
@@ -140,15 +146,12 @@ function runSmartFlyerGenerator() {
 }
 
 function mainLogic() {
-    // 1. Setup Preferences
     app.scriptPreferences.measurementUnit = MeasurementUnits.MILLIMETERS;
     app.viewPreferences.showFrameEdges = false;
 
-    // 2. Display Config Dialog
     var config = showSmartDialog();
     if (!config) return;
 
-    // 3. Prompt for Product Data File
     var dataFile = File.openDialog("Select Product Data File (.txt or .csv)", "Data files:*.txt;*.csv;All files:*.*");
     if (!dataFile) return;
 
@@ -158,8 +161,7 @@ function mainLogic() {
         return;
     }
 
-    // 4. Determine Document Setup
-    var pageW = 210; // A4 default
+    var pageW = 210;
     var pageH = 297;
     if (config.pageSize === "A3") {
         pageW = 297;
@@ -174,22 +176,22 @@ function mainLogic() {
     doc.documentPreferences.pageHeight = pageH + "mm";
     doc.documentPreferences.facingPages = false;
 
+    var isBazaar = (config.location.indexOf("Bazaar") !== -1);
+    var isFirstPage = true; // Default page 1 generation
+
     var page = doc.pages[0];
 
-    // Apply Background Color
     if (config.bgColorRGB) {
         createPageBackground(doc, page, config.bgColorRGB, pageW, pageH);
     }
 
-    // Header & Footer Bounding Coordinates
-    var headerHeight = 35; // mm reserved for header
-    var footerHeight = 25; // mm reserved for footer
-    
-    addHeader(doc, page, config.location, config.offerText, pageW, headerHeight);
-    addFooter(doc, page, config.location, pageW, pageH, footerHeight);
+    var headerHeight = isBazaar ? (isFirstPage ? 84 : 24.5) : 38;
+    var footerHeight = isBazaar ? (isFirstPage ? 25.63 : 22.248) : 25;
 
-    // Calculate Usable Product Grid Bounds
-    var gridTop = MARGIN_TOP + headerHeight;
+    addHeader(doc, page, config.location, config.offerText, pageW, headerHeight, isFirstPage);
+    addFooter(doc, page, config.location, pageW, pageH, footerHeight, isFirstPage);
+
+    var gridTop = MARGIN_TOP + (isBazaar && isFirstPage ? 75 : headerHeight);
     var gridBottom = pageH - MARGIN_BOTTOM - footerHeight;
     var gridLeft = MARGIN_LEFT;
     var gridRight = pageW - MARGIN_RIGHT;
@@ -203,10 +205,8 @@ function mainLogic() {
     var cellW = (gridWidth - (cols - 1) * GUTTER_HORIZONTAL) / cols;
     var cellH = (gridHeight - (rows - 1) * GUTTER_VERTICAL) / rows;
 
-    // 5. Initialize 2D Grid Occupancy Matrix
     var matrix = new LayoutGridMatrix(cols, rows);
 
-    // Separate Hero Products vs Regular Products
     var heroProducts = [];
     var regularProducts = [];
 
@@ -218,32 +218,26 @@ function mainLogic() {
         }
     }
 
-    // Pass 1: Allocate Hero Products in 2x2 Slots
     for (var h = 0; h < heroProducts.length; h++) {
         var slot = matrix.findSlot(2, 2);
-        if (!slot) {
-            // Fallback to 2x1 if 2x2 unavailable
-            slot = matrix.findSlot(2, 1);
-        }
+        if (!slot) slot = matrix.findSlot(2, 1);
         if (slot) {
             placeProductCard(doc, page, heroProducts[h], slot, gridLeft, gridTop, cellW, cellH, true);
         } else {
-            // Re-queue as regular product if matrix full for hero size
             regularProducts.unshift(heroProducts[h]);
         }
     }
 
-    // Pass 2: Allocate Regular Products in 1x1 Slots
     for (var r = 0; r < regularProducts.length; r++) {
         var slot1x1 = matrix.findSlot(1, 1);
         if (slot1x1) {
             placeProductCard(doc, page, regularProducts[r], slot1x1, gridLeft, gridTop, cellW, cellH, false);
         } else {
-            break; // Grid full
+            break;
         }
     }
 
-    alert("Smart Flyer Generation Complete!\nPlaced " + (products.length) + " products with Hero Grid Slotting & Collision Avoidance.");
+    alert("Smart Flyer Generation Complete!\nPlaced " + products.length + " products for " + config.location + ".");
 }
 
 /**
@@ -255,7 +249,6 @@ function placeProductCard(doc, page, product, slot, gridLeft, gridTop, cellW, ce
     var w = slot.spanCols * cellW + (slot.spanCols - 1) * GUTTER_HORIZONTAL;
     var h = slot.spanRows * cellH + (slot.spanRows - 1) * GUTTER_VERTICAL;
 
-    // 1. Background Card Rectangle
     var cardRect = page.rectangles.add();
     cardRect.geometricBounds = [y + "mm", x + "mm", (y + h) + "mm", (x + w) + "mm"];
     cardRect.fillColor = getSwatch(doc, "Paper");
@@ -263,10 +256,9 @@ function placeProductCard(doc, page, product, slot, gridLeft, gridTop, cellW, ce
     cardRect.strokeWeight = isHero ? 1.5 : 0.75;
     applyCardCorners(cardRect, 3);
 
-    var innerPadding = 3; // mm
+    var innerPadding = 3;
     var imgH = h * (isHero ? 0.55 : 0.50);
 
-    // 2. Product Image Frame
     var imgFrame = page.rectangles.add();
     imgFrame.geometricBounds = [
         (y + innerPadding) + "mm",
@@ -285,9 +277,8 @@ function placeProductCard(doc, page, product, slot, gridLeft, gridTop, cellW, ce
         } catch (imgErr) {}
     }
 
-    // 3. Description Text Frame (Bottom-aligned)
     var descFrame = page.textFrames.add();
-    var descHeight = isHero ? 18 : 12; // Initial estimate
+    var descHeight = isHero ? 18 : 12;
     var descY1 = y + h - innerPadding - descHeight;
     descFrame.geometricBounds = [
         descY1 + "mm",
@@ -302,12 +293,10 @@ function placeProductCard(doc, page, product, slot, gridLeft, gridTop, cellW, ce
     descPara.pointSize = isHero ? 10 : 8;
     descPara.justification = Justification.CENTER_ALIGN;
 
-    // Dynamic Collision Avoidance: Fit frame to content & adjust Y-offsets
     try {
         descFrame.fit(FitOptions.FRAME_TO_CONTENT);
         var actualDescBounds = descFrame.geometricBounds;
         var actualDescHeight = actualDescBounds[2] - actualDescBounds[0];
-        // Re-align description frame to card bottom margin
         descFrame.geometricBounds = [
             (y + h - innerPadding - actualDescHeight) + "mm",
             (x + innerPadding) + "mm",
@@ -317,9 +306,8 @@ function placeProductCard(doc, page, product, slot, gridLeft, gridTop, cellW, ce
         descY1 = y + h - innerPadding - actualDescHeight;
     } catch (fitErr) {}
 
-    // 4. Price Tag Frame (Positioned above Description Box)
     var priceHeight = isHero ? 16 : 12;
-    var priceY = descY1 - priceHeight - 1; // 1mm safety collision gap
+    var priceY = descY1 - priceHeight - 1;
     var priceW = w * 0.70;
     var priceX = x + (w - priceW) / 2;
 
@@ -333,7 +321,6 @@ function placeProductCard(doc, page, product, slot, gridLeft, gridTop, cellW, ce
     priceFrame.fillColor = getCMYKSwatch(doc, "OfferRed", COLOR_OFFER_RED);
     priceFrame.strokeColor = getSwatch(doc, "None");
 
-    // Format Offer Price & Cutting Price
     var offerParts = (product.offerPrice || "0.00").split(".");
     var intPart = offerParts[0];
     var decPart = offerParts.length > 1 ? offerParts[1] : "00";
@@ -349,7 +336,6 @@ function placeProductCard(doc, page, product, slot, gridLeft, gridTop, cellW, ce
     pricePara.pointSize = isHero ? 14 : 11;
     pricePara.justification = Justification.CENTER_ALIGN;
 
-    // 5. Offer Badge Tag (Top-Right Badge)
     if (product.tagIndex !== undefined && ASSET_PATHS.tags[product.tagIndex]) {
         var tagPath = ASSET_PATHS.tags[product.tagIndex];
         if (File(tagPath).exists) {
@@ -371,9 +357,6 @@ function placeProductCard(doc, page, product, slot, gridLeft, gridTop, cellW, ce
     }
 }
 
-/**
- * CORNER OPTION HELPER FUNCTION
- */
 function applyCardCorners(rect, radiusMm) {
     try {
         rect.cornerOption = CornerOptions.ROUNDED_CORNER;
@@ -393,58 +376,133 @@ function applyCardCorners(rect, radiusMm) {
 }
 
 /**
- * HEADER AND FOOTER CREATION LOGIC
+ * HEADER CREATION LOGIC FOR BAZAAR TOWN MALL, AL QUOZ & MANGO MARKET
  */
-function addHeader(doc, page, location, offerText, pageW, headerHeight) {
-    // Header Banner Rectangle
-    var headerRect = page.rectangles.add();
-    headerRect.geometricBounds = ["0mm", "0mm", headerHeight + "mm", pageW + "mm"];
-    headerRect.fillColor = getCMYKSwatch(doc, "OfferRed", COLOR_OFFER_RED);
-    headerRect.strokeColor = getSwatch(doc, "None");
+function addHeader(doc, page, location, offerText, pageW, headerHeight, isFirstPage) {
+    var isBazaar = (location.indexOf("Bazaar") !== -1);
 
-    // Brand Logo Placement based on location selection
-    var logoPath = (location.indexOf("Mango Market 6") !== -1) ? ASSET_PATHS.logos.mangoMarket6 : ASSET_PATHS.logos.alQuoz;
-    if (File(logoPath).exists) {
-        var logoFrame = page.rectangles.add();
-        logoFrame.geometricBounds = ["2mm", "10mm", (headerHeight - 2) + "mm", "70mm"];
-        logoFrame.strokeColor = getSwatch(doc, "None");
-        try {
-            logoFrame.place(File(logoPath));
-            logoFrame.fit(FitOptions.PROPORTIONALLY);
-        } catch (e) {}
+    if (isBazaar) {
+        if (isFirstPage) {
+            // 1. Black Vector Curved Header Polygon (First Page)
+            var poly = page.polygons.add();
+            var path = poly.paths[0];
+
+            var curveX = pageW * 0.58;
+            var curveY = 73;
+            var handleDx = 18;
+            var handleDy = 6;
+
+            path.entirePath = [
+                [0, 0],
+                [0, 84],
+                [[curveX - handleDx, curveY + handleDy], [curveX, curveY], [curveX + handleDx, curveY - handleDy]],
+                [pageW, 0]
+            ];
+
+            poly.fillColor = getCMYKSwatch(doc, "Black", [0, 0, 0, 100]);
+            poly.strokeColor = getSwatch(doc, "None");
+
+            // 2. Bazaar Logo (Bazzaar.ai)
+            if (File(ASSET_PATHS.bazaar.logo).exists) {
+                var logoFrame = page.rectangles.add();
+                logoFrame.geometricBounds = ["4mm", "125mm", "22mm", "202mm"];
+                logoFrame.strokeColor = getSwatch(doc, "None");
+                try {
+                    logoFrame.place(File(ASSET_PATHS.bazaar.logo));
+                    logoFrame.fit(FitOptions.PROPORTIONALLY);
+                } catch (e) {}
+            }
+
+            // 3. 1 to 10 Badge Graphic (1 to 10.ai)
+            if (File(ASSET_PATHS.bazaar.badge1To10).exists) {
+                var badgeFrame = page.rectangles.add();
+                badgeFrame.geometricBounds = ["12mm", "120mm", "85mm", "200mm"];
+                badgeFrame.strokeColor = getSwatch(doc, "None");
+                try {
+                    badgeFrame.place(File(ASSET_PATHS.bazaar.badge1To10));
+                    badgeFrame.fit(FitOptions.PROPORTIONALLY);
+                    badgeFrame.bringToFront();
+                } catch (e) {}
+            }
+        } else {
+            // Inner Page Header (Inner Footer Header.ai)
+            var headerFrame = page.rectangles.add();
+            headerFrame.geometricBounds = ["0mm", "0mm", "24.5mm", pageW + "mm"];
+            headerFrame.strokeColor = getSwatch(doc, "None");
+
+            if (File(ASSET_PATHS.bazaar.innerHeader).exists) {
+                try {
+                    headerFrame.place(File(ASSET_PATHS.bazaar.innerHeader));
+                    headerFrame.fit(FitOptions.FILL_PROPORTIONALLY);
+                } catch (e) {}
+            }
+        }
+    } else {
+        // Standard Banner for Al Quoz and Mango Market
+        var headerRect = page.rectangles.add();
+        headerRect.geometricBounds = ["0mm", "0mm", headerHeight + "mm", pageW + "mm"];
+        headerRect.fillColor = getCMYKSwatch(doc, "OfferRed", COLOR_OFFER_RED);
+        headerRect.strokeColor = getSwatch(doc, "None");
+
+        var logoPath = (location.indexOf("Mango Market 6") !== -1) ? ASSET_PATHS.logos.mangoMarket6 : ASSET_PATHS.logos.alQuoz;
+        if (File(logoPath).exists) {
+            var logoFrame = page.rectangles.add();
+            logoFrame.geometricBounds = ["2mm", "10mm", (headerHeight - 6) + "mm", "70mm"];
+            logoFrame.strokeColor = getSwatch(doc, "None");
+            try {
+                logoFrame.place(File(logoPath));
+                logoFrame.fit(FitOptions.PROPORTIONALLY);
+            } catch (e) {}
+        }
+
+        var offerFrame = page.textFrames.add();
+        offerFrame.geometricBounds = ["6mm", "75mm", (headerHeight - 8) + "mm", (pageW - 10) + "mm"];
+        offerFrame.contents = offerText || "SPECIAL PROMOTIONAL OFFER - VALID WHILE STOCKS LAST";
+        var p = offerFrame.paragraphs[0];
+        p.fillColor = getSwatch(doc, "Paper");
+        p.pointSize = 13;
+        p.justification = Justification.RIGHT_ALIGN;
+        try { p.appliedFont = app.fonts.itemByName(PRICE_FONT_NAME + "\t" + PRICE_FONT_STYLE); } catch (e) {}
     }
-
-    // Offer Banner Text Frame
-    var offerFrame = page.textFrames.add();
-    offerFrame.geometricBounds = ["8mm", "75mm", (headerHeight - 4) + "mm", (pageW - 10) + "mm"];
-    offerFrame.contents = offerText || "SPECIAL PROMOTIONAL OFFER - VALID WHILE STOCKS LAST";
-    var p = offerFrame.paragraphs[0];
-    p.fillColor = getSwatch(doc, "Paper");
-    p.pointSize = 13;
-    p.justification = Justification.RIGHT_ALIGN;
-    try { p.appliedFont = app.fonts.itemByName(PRICE_FONT_NAME + "\t" + PRICE_FONT_STYLE); } catch (e) {}
 }
 
-function addFooter(doc, page, location, pageW, pageH, footerHeight) {
+/**
+ * FOOTER CREATION LOGIC FOR BAZAAR TOWN MALL, AL QUOZ & MANGO MARKET
+ */
+function addFooter(doc, page, location, pageW, pageH, footerHeight, isFirstPage) {
+    var isBazaar = (location.indexOf("Bazaar") !== -1);
     var footerY = pageH - footerHeight;
-    var footerPath = (location.indexOf("Mango Market 6") !== -1) ? ASSET_PATHS.footers.mangoFront : ASSET_PATHS.footers.alQuozFront;
 
-    if (File(footerPath).exists) {
+    if (isBazaar) {
+        var footerPath = isFirstPage ? ASSET_PATHS.bazaar.frontFooter : ASSET_PATHS.bazaar.innerFooter;
         var footerFrame = page.rectangles.add();
         footerFrame.geometricBounds = [footerY + "mm", "0mm", pageH + "mm", pageW + "mm"];
         footerFrame.strokeColor = getSwatch(doc, "None");
-        try {
-            footerFrame.place(File(footerPath));
-            footerFrame.fit(FitOptions.FILL_PROPORTIONALLY);
-        } catch (e) {}
+
+        if (File(footerPath).exists) {
+            try {
+                footerFrame.place(File(footerPath));
+                footerFrame.fit(FitOptions.FILL_PROPORTIONALLY);
+            } catch (e) {}
+        }
     } else {
-        // Fallback text footer
-        var textFooter = page.textFrames.add();
-        textFooter.geometricBounds = [footerY + "mm", "15mm", pageH + "mm", (pageW - 15) + "mm"];
-        textFooter.contents = location + " - Terms & Conditions Apply";
-        var p = textFooter.paragraphs[0];
-        p.justification = Justification.CENTER_ALIGN;
-        p.pointSize = 9;
+        var footerPath = (location.indexOf("Mango Market 6") !== -1) ? ASSET_PATHS.footers.mangoFront : ASSET_PATHS.footers.alQuozFront;
+        if (File(footerPath).exists) {
+            var footerFrame = page.rectangles.add();
+            footerFrame.geometricBounds = [footerY + "mm", "0mm", pageH + "mm", pageW + "mm"];
+            footerFrame.strokeColor = getSwatch(doc, "None");
+            try {
+                footerFrame.place(File(footerPath));
+                footerFrame.fit(FitOptions.FILL_PROPORTIONALLY);
+            } catch (e) {}
+        } else {
+            var textFooter = page.textFrames.add();
+            textFooter.geometricBounds = [footerY + "mm", "15mm", pageH + "mm", (pageW - 15) + "mm"];
+            textFooter.contents = location + " - Terms & Conditions Apply";
+            var p = textFooter.paragraphs[0];
+            p.justification = Justification.CENTER_ALIGN;
+            p.pointSize = 9;
+        }
     }
 }
 
@@ -456,7 +514,6 @@ function showSmartDialog() {
     dlg.orientation = "column";
     dlg.alignChildren = ["fill", "top"];
 
-    // Page Size Group
     var pnlSize = dlg.add("panel", undefined, "Page & Layout Setup");
     pnlSize.orientation = "column";
     pnlSize.alignChildren = ["left", "top"];
@@ -474,15 +531,14 @@ function showSmartDialog() {
     var txtRows = grpGrid.add("edittext", undefined, "4");
     txtRows.characters = 3;
 
-    // Location / Brand Group (Matching Mega Flyer Generator options)
     var pnlBrand = dlg.add("panel", undefined, "Location & Background Setup");
     pnlBrand.orientation = "column";
     pnlBrand.alignChildren = ["left", "top"];
 
     var grpLocation = pnlBrand.add("group");
     grpLocation.add("statictext", undefined, "Location:");
-    var drpLocation = grpLocation.add("dropdownlist", undefined, ["Al Quoz Mall", "Mango Market 6"]);
-    drpLocation.selection = 0;
+    var drpLocation = grpLocation.add("dropdownlist", undefined, ["Al Quoz Mall", "Mango Market 6", "Bazaar Town Mall"]);
+    drpLocation.selection = 2; // Default to Bazaar Town Mall
 
     var grpBg = pnlBrand.add("group");
     grpBg.add("statictext", undefined, "Background Color:");
@@ -498,7 +554,6 @@ function showSmartDialog() {
     var txtOffer = grpOffer.add("edittext", undefined, "Offers Valid From: Aug 20 to Aug 30 Only!");
     txtOffer.characters = 35;
 
-    // Buttons
     var grpBtns = dlg.add("group");
     grpBtns.alignment = "right";
     var btnCancel = grpBtns.add("button", undefined, "Cancel");
@@ -523,7 +578,6 @@ function showSmartDialog() {
 
 /**
  * PRODUCT DATA PARSER
- * Auto-detects TAB, CSV, or Semicolon format and parses #HERO# tags or isHero columns.
  */
 function parseProductData(file) {
     file.open("r");

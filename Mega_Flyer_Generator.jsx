@@ -356,6 +356,12 @@ function preflightAssets(config) {
     } else if (config.location.indexOf("Mango Market 6") !== -1) {
         warnIfMissing(ASSET_PATHS.logos.mangoMarket6, "logo");
         warnIfMissing(ASSET_PATHS.shopOpens, "shop opens asset");
+    } else if (config.location.indexOf("Bazaar") !== -1) {
+        warnIfMissing("E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\Bazzaar.ai", "Bazaar logo");
+        warnIfMissing("E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\Front Page Footer.ai", "Bazaar front footer");
+        warnIfMissing("E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\Inner Footer.ai", "Bazaar inner footer");
+        warnIfMissing("E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\Inner Footer Header.ai", "Bazaar inner header");
+        return;
     }
 
     warnIfMissing(getFooterPath(config.location, true, false, 1), "front page footer");
@@ -606,7 +612,7 @@ function showMegaDialog() {
 
     var locGroup = locTemplatePanel.add("group");
     locGroup.add("statictext", undefined, "Location:");
-    var locationDropdown = locGroup.add("dropdownlist", undefined, ["Al Quoz Mall", "Mango Market 6"]);
+    var locationDropdown = locGroup.add("dropdownlist", undefined, ["Al Quoz Mall", "Mango Market 6", "Bazaar Town Mall"]);
     locationDropdown.selection = 0;
 
     var tplGroup = locTemplatePanel.add("group");

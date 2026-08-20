@@ -1,0 +1,151 @@
+// InDesign ExtendScript: Bazaar Town Mall Page Layout Generator (Cover & Inner Pages)
+// Creates A4 Cover Page & Inner Page matching exact specs:
+// Cover Header: Black Curved Polygon + BAZAAR Logo + "1 to 10" Badge
+// Cover Footer: W:210mm, H:25.63mm (Front Page Footer.ai)
+// Inner Header: W:210mm, H:24.5mm (Inner Footer Header.ai)
+// Inner Footer: W:210mm, H:22.248mm (Inner Footer.ai)
+
+#target "InDesign"
+
+var BAZAAR_ASSETS = {
+    logo: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\Bazzaar.ai",
+    badge1To10: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\1 to 10.ai",
+    frontFooter: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\Front Page Footer.ai",
+    innerFooter: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\Inner Footer.ai",
+    innerHeader: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\Inner Footer Header.ai"
+};
+
+function buildBazaarFrontPage(doc, page) {
+    var pageW = 210; // mm
+    var pageH = 297; // mm
+
+    // 1. Black Curved Vector Header Polygon
+    var headerPoly = page.polygons.add();
+    var path = headerPoly.paths[0];
+
+    var curveX = pageW * 0.58; // ~122mm
+    var curveY = 73; // mm
+    var handleDx = 18;
+    var handleDy = 6;
+
+    path.entirePath = [
+        [0, 0],
+        [0, 84],
+        [[curveX - handleDx, curveY + handleDy], [curveX, curveY], [curveX + handleDx, curveY - handleDy]],
+        [pageW, 0]
+    ];
+
+    headerPoly.fillColor = getCMYKSwatch(doc, "Black", [0, 0, 0, 100]);
+    headerPoly.strokeColor = getSwatch(doc, "None");
+
+    // 2. Place BAZAAR Logo (Top-Right of Header)
+    if (File(BAZAAR_ASSETS.logo).exists) {
+        var logoFrame = page.rectangles.add();
+        logoFrame.geometricBounds = ["4mm", "125mm", "22mm", "202mm"];
+        logoFrame.strokeColor = getSwatch(doc, "None");
+        try {
+            logoFrame.place(File(BAZAAR_ASSETS.logo));
+            logoFrame.fit(FitOptions.PROPORTIONALLY);
+        } catch (e) {}
+    }
+
+    // 3. Place "1 to 10" Badge Graphic (Right Overlap)
+    if (File(BAZAAR_ASSETS.badge1To10).exists) {
+        var badgeFrame = page.rectangles.add();
+        badgeFrame.geometricBounds = ["12mm", "120mm", "85mm", "200mm"];
+        badgeFrame.strokeColor = getSwatch(doc, "None");
+        try {
+            badgeFrame.place(File(BAZAAR_ASSETS.badge1To10));
+            badgeFrame.fit(FitOptions.PROPORTIONALLY);
+            badgeFrame.bringToFront();
+        } catch (e) {}
+    }
+
+    // 4. Cover Page Footer (W:210mm, H:25.63mm)
+    var footerH = 25.63;
+    var footerY1 = pageH - footerH;
+    var footerFrame = page.rectangles.add();
+    footerFrame.geometricBounds = [footerY1 + "mm", "0mm", pageH + "mm", pageW + "mm"];
+    footerFrame.strokeColor = getSwatch(doc, "None");
+
+    if (File(BAZAAR_ASSETS.frontFooter).exists) {
+        try {
+            footerFrame.place(File(BAZAAR_ASSETS.frontFooter));
+            footerFrame.fit(FitOptions.FILL_PROPORTIONALLY);
+        } catch (e) {}
+    }
+}
+
+function buildBazaarInnerPage(doc, page) {
+    var pageW = 210; // mm
+    var pageH = 297; // mm
+
+    // 1. Inner Header (W:210mm, H:24.5mm)
+    var headerH = 24.5;
+    var headerFrame = page.rectangles.add();
+    headerFrame.geometricBounds = ["0mm", "0mm", headerH + "mm", pageW + "mm"];
+    headerFrame.strokeColor = getSwatch(doc, "None");
+
+    if (File(BAZAAR_ASSETS.innerHeader).exists) {
+        try {
+            headerFrame.place(File(BAZAAR_ASSETS.innerHeader));
+            headerFrame.fit(FitOptions.FILL_PROPORTIONALLY);
+        } catch (e) {}
+    }
+
+    // 2. Inner Page Footer (W:210mm, H:22.248mm)
+    var footerH = 22.248;
+    var footerY1 = pageH - footerH;
+    var footerFrame = page.rectangles.add();
+    footerFrame.geometricBounds = [footerY1 + "mm", "0mm", pageH + "mm", pageW + "mm"];
+    footerFrame.strokeColor = getSwatch(doc, "None");
+
+    if (File(BAZAAR_ASSETS.innerFooter).exists) {
+        try {
+            footerFrame.place(File(BAZAAR_ASSETS.innerFooter));
+            footerFrame.fit(FitOptions.FILL_PROPORTIONALLY);
+        } catch (e) {}
+    }
+}
+
+function getSwatch(doc, name) {
+    try {
+        var sw = doc.swatches.itemByName(name);
+        if (sw.isValid) return sw;
+    } catch (e) {}
+    return doc.swatches[0];
+}
+
+function getCMYKSwatch(doc, name, cmykArr) {
+    var swatch = doc.colors.itemByName(name);
+    if (!swatch.isValid) {
+        swatch = doc.colors.add({
+            name: name,
+            model: ColorModel.PROCESS,
+            space: ColorSpace.CMYK,
+            colorValue: cmykArr
+        });
+    }
+    return swatch;
+}
+
+function main() {
+    app.scriptPreferences.measurementUnit = MeasurementUnits.MILLIMETERS;
+
+    var doc = app.documents.add();
+    doc.documentPreferences.pageWidth = "210mm";
+    doc.documentPreferences.pageHeight = "297mm";
+    doc.documentPreferences.facingPages = false;
+
+    // Page 1: Cover Page
+    var page1 = doc.pages[0];
+    buildBazaarFrontPage(doc, page1);
+
+    // Page 2: Inner Page
+    var page2 = doc.pages.add();
+    buildBazaarInnerPage(doc, page2);
+
+    alert("Bazaar Town Mall Cover Page & Inner Page Created Successfully!");
+}
+
+main();
