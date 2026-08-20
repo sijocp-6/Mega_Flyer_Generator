@@ -1,6 +1,6 @@
 // Smart Supermarket Promotional Flyer Generator ExtendScript for Adobe InDesign
-// Version: 1.1 - Automated 2D Grid Occupancy, Hero Product Slotting & Collision Avoidance
-// Fixed: Justification enum constants (RIGHT_ALIGN, CENTER_ALIGN) and Location options ("Al Quoz Mall", "Mango Market 6")
+// Version: 1.2 - Automated 2D Grid Occupancy, Hero Product Slotting & Collision Avoidance
+// Fixed: Safe corner radius application for InDesign DOM compatibility
 // Compatible with InDesign CS6 through InDesign CC 2026+
 
 #target "InDesign"
@@ -261,7 +261,7 @@ function placeProductCard(doc, page, product, slot, gridLeft, gridTop, cellW, ce
     cardRect.fillColor = getSwatch(doc, "Paper");
     cardRect.strokeColor = isHero ? getCMYKSwatch(doc, "HeroGold", COLOR_HERO_GOLD) : getCMYKSwatch(doc, "OfferRed", COLOR_OFFER_RED);
     cardRect.strokeWeight = isHero ? 1.5 : 0.75;
-    cardRect.cornerRadius = "3mm";
+    applyCardCorners(cardRect, 3);
 
     var innerPadding = 3; // mm
     var imgH = h * (isHero ? 0.55 : 0.50);
@@ -368,6 +368,27 @@ function placeProductCard(doc, page, product, slot, gridLeft, gridTop, cellW, ce
                 tagFrame.bringToFront();
             } catch (tagErr) {}
         }
+    }
+}
+
+/**
+ * CORNER OPTION HELPER FUNCTION
+ */
+function applyCardCorners(rect, radiusMm) {
+    try {
+        rect.cornerOption = CornerOptions.ROUNDED_CORNER;
+        rect.cornerRadius = radiusMm;
+    } catch (e1) {
+        try {
+            rect.topLeftCornerOption = CornerOptions.ROUNDED_CORNER;
+            rect.topRightCornerOption = CornerOptions.ROUNDED_CORNER;
+            rect.bottomLeftCornerOption = CornerOptions.ROUNDED_CORNER;
+            rect.bottomRightCornerOption = CornerOptions.ROUNDED_CORNER;
+            rect.topLeftCornerRadius = radiusMm;
+            rect.topRightCornerRadius = radiusMm;
+            rect.bottomLeftCornerRadius = radiusMm;
+            rect.bottomRightCornerRadius = radiusMm;
+        } catch (e2) {}
     }
 }
 
@@ -542,7 +563,12 @@ function parseProductData(file) {
  * HELPER SWATCH FUNCTIONS
  */
 function getSwatch(doc, name) {
-    try { return doc.swatches.itemByName(name); } catch (e) { return doc.swatches[0]; }
+    try {
+        var sw = doc.swatches.itemByName(name);
+        if (sw.isValid) return sw;
+    } catch (e) {}
+    try { return doc.swatches.item(name); } catch (e2) {}
+    return doc.swatches[0];
 }
 
 function getCMYKSwatch(doc, name, cmykArr) {
