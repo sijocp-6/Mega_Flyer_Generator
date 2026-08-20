@@ -1638,18 +1638,18 @@ function decorateBazaarTownMallPage(page, dims, config, isFirstPage, pageNum, is
 
         offerDateFrame.contents = offerDateStr;
 
-        // Set 11pt size and 13pt leading directly on parentStory and paragraphs
+        // Set 11pt size and 13pt leading directly on parentStory and paragraphs using explicit "pt" strings
         var redColor = getCMYKSwatch(doc, "OfferRed", COLOR_OFFER_RED);
-        offerDateFrame.parentStory.pointSize = 11;
-        offerDateFrame.parentStory.leading = 13;
+        offerDateFrame.parentStory.pointSize = "11 pt";
+        offerDateFrame.parentStory.leading = "13 pt";
         offerDateFrame.parentStory.fillColor = redColor;
         offerDateFrame.parentStory.justification = Justification.LEFT_ALIGN;
         try { offerDateFrame.parentStory.appliedFont = app.fonts.itemByName(PRICE_FONT_NAME + "\t" + PRICE_FONT_STYLE); } catch (e) {}
 
         for (var pIdx = 0; pIdx < offerDateFrame.paragraphs.length; pIdx++) {
             var pItem = offerDateFrame.paragraphs[pIdx];
-            pItem.pointSize = 11;
-            pItem.leading = 13;
+            pItem.pointSize = "11 pt";
+            pItem.leading = "13 pt";
             pItem.fillColor = redColor;
             pItem.justification = Justification.LEFT_ALIGN;
         }

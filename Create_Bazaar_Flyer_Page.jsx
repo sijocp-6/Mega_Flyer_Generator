@@ -85,16 +85,16 @@ function buildBazaarFrontPage(doc, page) {
     offerDateFrame.contents = offerDateStr;
 
     var redColor = getCMYKSwatch(doc, "OfferRed", [0, 100, 100, 0]);
-    offerDateFrame.parentStory.pointSize = 11;
-    offerDateFrame.parentStory.leading = 13;
+    offerDateFrame.parentStory.pointSize = "11 pt";
+    offerDateFrame.parentStory.leading = "13 pt";
     offerDateFrame.parentStory.fillColor = redColor;
     offerDateFrame.parentStory.justification = Justification.LEFT_ALIGN;
     try { offerDateFrame.parentStory.appliedFont = app.fonts.itemByName("Poppins\tSemiBold"); } catch (e) {}
 
     for (var pIdx = 0; pIdx < offerDateFrame.paragraphs.length; pIdx++) {
         var pItem = offerDateFrame.paragraphs[pIdx];
-        pItem.pointSize = 11;
-        pItem.leading = 13;
+        pItem.pointSize = "11 pt";
+        pItem.leading = "13 pt";
         pItem.fillColor = redColor;
         pItem.justification = Justification.LEFT_ALIGN;
     }
