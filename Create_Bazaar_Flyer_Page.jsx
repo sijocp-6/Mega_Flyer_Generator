@@ -75,17 +75,17 @@ function buildBazaarFrontPage(doc, page) {
         } catch (e) {}
     }
 
-    // 4. Vertical Red "Offer Valid" Date Text on Right Side
+    // 4. Vertical Red "Offer Valid" Date Text on Right Side (Rotated 90 degrees)
     var offerDateStr = "Offer valid from: 2026 Jan 02nd to 04th only";
     var offerDateFrame = page.textFrames.add();
-    offerDateFrame.geometricBounds = ["105mm", (pageW - 16) + "mm", "265mm", (pageW - 2) + "mm"];
+    offerDateFrame.geometricBounds = ["125mm", (pageW - 17) + "mm", "265mm", (pageW - 3) + "mm"];
     offerDateFrame.contents = offerDateStr;
     var offerDatePara = offerDateFrame.paragraphs[0];
     offerDatePara.fillColor = getCMYKSwatch(doc, "OfferRed", [0, 100, 100, 0]);
     offerDatePara.pointSize = 11;
-    offerDatePara.justification = Justification.RIGHT_ALIGN;
+    offerDatePara.justification = Justification.LEFT_ALIGN;
     try { offerDatePara.appliedFont = app.fonts.itemByName("Poppins\tSemiBold"); } catch (e) {}
-    try { offerDateFrame.rotationAngle = -90; } catch (rotErr) {}
+    try { offerDateFrame.rotationAngle = 90; } catch (rotErr) {}
 
     // 4. Cover Page Footer (W:210mm, H:25.63mm)
     var footerH = 25.63;
