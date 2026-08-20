@@ -1393,6 +1393,32 @@ function getFooterPath(location, isFirstPage, isLastPage, pageIndex) {
     }
 }
 
+function getSwatch(doc, name) {
+    try {
+        var sw = doc.swatches.itemByName(name);
+        if (sw && sw.isValid) return sw;
+    } catch (e) {}
+    try { return doc.swatches.item(name); } catch (e2) {}
+    return doc.swatches[0];
+}
+
+function getCMYKSwatch(doc, name, cmykArr) {
+    try {
+        var swatch = doc.colors.itemByName(name);
+        if (swatch && swatch.isValid) return swatch;
+    } catch (e) {}
+    try {
+        return doc.colors.add({
+            name: name,
+            model: ColorModel.PROCESS,
+            space: ColorSpace.CMYK,
+            colorValue: cmykArr
+        });
+    } catch (e2) {
+        return doc.swatches.itemByName("Black");
+    }
+}
+
 /** Returns the selected page-background swatch, or the supplied template default. */
 function getPageBackgroundSwatch(doc, config, fallbackColor) {
     var selectedIndex = config && config.backgroundColorIndex !== undefined
