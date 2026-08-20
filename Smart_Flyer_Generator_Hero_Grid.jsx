@@ -439,18 +439,32 @@ function addHeader(doc, page, location, offerText, pageW, headerHeight, isFirstP
                 } catch (e) {}
             }
 
-            // 4. Vertical Red "Offer Valid" Date Text on Right Side (Rotated 90 degrees, Y:90-255mm, X:195-207mm)
-            var offerDateStr = offerText || "Offer valid from: 2026 Jan 02nd to 04th only";
+            // 4. Vertical Red "Offer Valid" Date Text on Right Side (2-line layout, exact 11pt, 90 deg rotated)
+            var dateVal = offerText || "2026 Jan 02nd to 04th only";
+            if (dateVal.indexOf("Offer valid from:") === 0) {
+                dateVal = dateVal.substring("Offer valid from:".length).replace(/^\s+/, "");
+            }
+            var offerDateStr = "Offer valid from:\r" + dateVal;
+
             var offerDateFrame = page.textFrames.add();
-            offerDateFrame.geometricBounds = ["166.5mm", "118.5mm", "178.5mm", "283.5mm"];
-            offerDateFrame.contents = offerDateStr;
-            var offerDatePara = offerDateFrame.paragraphs[0];
-            offerDatePara.fillColor = getCMYKSwatch(doc, "OfferRed", COLOR_OFFER_RED);
-            offerDatePara.pointSize = 10.5;
-            offerDatePara.leading = 12.5;
-            offerDatePara.justification = Justification.LEFT_ALIGN;
-            try { offerDatePara.appliedFont = app.fonts.itemByName(PRICE_FONT_NAME + "\t" + PRICE_FONT_STYLE); } catch (e) {}
+            offerDateFrame.geometricBounds = ["126mm", "156mm", "144mm", "236mm"];
             try { offerDateFrame.rotationAngle = 90; } catch (rotErr) {}
+            offerDateFrame.contents = offerDateStr;
+
+            var redColor = getCMYKSwatch(doc, "OfferRed", COLOR_OFFER_RED);
+            offerDateFrame.parentStory.pointSize = 11;
+            offerDateFrame.parentStory.leading = 13;
+            offerDateFrame.parentStory.fillColor = redColor;
+            offerDateFrame.parentStory.justification = Justification.LEFT_ALIGN;
+            try { offerDateFrame.parentStory.appliedFont = app.fonts.itemByName(PRICE_FONT_NAME + "\t" + PRICE_FONT_STYLE); } catch (e) {}
+
+            for (var pIdx = 0; pIdx < offerDateFrame.paragraphs.length; pIdx++) {
+                var pItem = offerDateFrame.paragraphs[pIdx];
+                pItem.pointSize = 11;
+                pItem.leading = 13;
+                pItem.fillColor = redColor;
+                pItem.justification = Justification.LEFT_ALIGN;
+            }
         } else {
             // Inner Page Header (Inner Footer Header.ai)
             var headerFrame = page.rectangles.add();

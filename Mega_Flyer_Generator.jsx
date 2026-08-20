@@ -1617,24 +1617,42 @@ function decorateBazaarTownMallPage(page, dims, config, isFirstPage, pageNum, is
             } catch (e) {}
         }
 
-        // 4. Vertical Red "Offer Valid" Date Text on Right Side (Rotated 90 degrees, Y:90-255mm, X:195-207mm)
-        var offerDateStr = (config && config.offerText && config.offerText !== "")
+        // 4. Vertical Red "Offer Valid" Date Text on Right Side (2-line layout, exact 11pt, 90 deg rotated)
+        var dateVal = (config && config.offerText && config.offerText !== "")
             ? config.offerText
-            : "Offer valid from: 2026 Jan 02nd to 04th only";
+            : "2026 Jan 02nd to 04th only";
+
+        if (dateVal.indexOf("Offer valid from:") === 0) {
+            dateVal = dateVal.substring("Offer valid from:".length).replace(/^\s+/, "");
+        }
+
+        var offerDateStr = "Offer valid from:\r" + dateVal;
 
         var offerDateFrame = page.textFrames.add();
-        // Unrotated bounds centered at [Y:172.5mm, X:201mm] with W:165mm, H:12mm.
-        // Rotated 90 deg -> Y:90mm to 255mm (starts right beside badge coins!), X:195mm to 207mm (zero overset!)
-        offerDateFrame.geometricBounds = ["166.5mm", "118.5mm", "178.5mm", "283.5mm"];
+        // Unrotated bounds centered at Y:135mm, X:196mm with W:80mm, H:18mm
+        // Rotated 90 deg -> Y:95mm to 175mm (right beside badge coins), X:187mm to 205mm (perfect 2-line width!)
+        offerDateFrame.geometricBounds = ["126mm", "156mm", "144mm", "236mm"];
+
+        // Set rotation FIRST so formatting is applied to the final rotated state
+        try { offerDateFrame.rotationAngle = 90; } catch (rotErr) {}
+
         offerDateFrame.contents = offerDateStr;
 
-        var offerDatePara = offerDateFrame.paragraphs[0];
-        offerDatePara.fillColor = getCMYKSwatch(doc, "OfferRed", COLOR_OFFER_RED);
-        offerDatePara.pointSize = 10.5;
-        offerDatePara.leading = 12.5;
-        offerDatePara.justification = Justification.LEFT_ALIGN;
-        try { offerDatePara.appliedFont = app.fonts.itemByName(PRICE_FONT_NAME + "\t" + PRICE_FONT_STYLE); } catch (e) {}
-        try { offerDateFrame.rotationAngle = 90; } catch (rotErr) {}
+        // Set 11pt size and 13pt leading directly on parentStory and paragraphs
+        var redColor = getCMYKSwatch(doc, "OfferRed", COLOR_OFFER_RED);
+        offerDateFrame.parentStory.pointSize = 11;
+        offerDateFrame.parentStory.leading = 13;
+        offerDateFrame.parentStory.fillColor = redColor;
+        offerDateFrame.parentStory.justification = Justification.LEFT_ALIGN;
+        try { offerDateFrame.parentStory.appliedFont = app.fonts.itemByName(PRICE_FONT_NAME + "\t" + PRICE_FONT_STYLE); } catch (e) {}
+
+        for (var pIdx = 0; pIdx < offerDateFrame.paragraphs.length; pIdx++) {
+            var pItem = offerDateFrame.paragraphs[pIdx];
+            pItem.pointSize = 11;
+            pItem.leading = 13;
+            pItem.fillColor = redColor;
+            pItem.justification = Justification.LEFT_ALIGN;
+        }
 
         // 4. First Page Footer (W: 210 mm, H: 25.63 mm, FLUSH TO BOTTOM)
         var footerFile = new File("E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\Front Page Footer.ai");
