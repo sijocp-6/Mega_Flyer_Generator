@@ -56,11 +56,11 @@ function buildBazaarFrontPage(doc, page) {
         } catch (e) {}
     }
 
-    // 3. Place "1 to 10" Badge Graphic (Right Overlap, W: 76.096 mm, H: 68.997 mm, shifted 4.583mm down)
+    // 3. Place "1 to 10" Badge Graphic (Right Overlap, W: 76.096 mm, H: 68.997 mm, shifted 4.583mm down & 6.84mm left)
     if (File(BAZAAR_ASSETS.badge1To10).exists) {
         var badgeW = 76.096;
         var badgeH = 68.997;
-        var badgeX2 = pageW - 8;
+        var badgeX2 = (pageW - 8) - 6.84;
         var badgeX1 = badgeX2 - badgeW;
         var badgeY1 = 12 + 4.583;
         var badgeY2 = badgeY1 + badgeH;
@@ -74,6 +74,18 @@ function buildBazaarFrontPage(doc, page) {
             badgeFrame.bringToFront();
         } catch (e) {}
     }
+
+    // 4. Vertical Red "Offer Valid" Date Text on Right Side
+    var offerDateStr = "Offer valid from: 2026 Jan 02nd to 04th only";
+    var offerDateFrame = page.textFrames.add();
+    offerDateFrame.geometricBounds = ["105mm", (pageW - 16) + "mm", "265mm", (pageW - 2) + "mm"];
+    offerDateFrame.contents = offerDateStr;
+    var offerDatePara = offerDateFrame.paragraphs[0];
+    offerDatePara.fillColor = getCMYKSwatch(doc, "OfferRed", [0, 100, 100, 0]);
+    offerDatePara.pointSize = 11;
+    offerDatePara.justification = Justification.RIGHT_ALIGN;
+    try { offerDatePara.appliedFont = app.fonts.itemByName("Poppins\tSemiBold"); } catch (e) {}
+    try { offerDateFrame.rotationAngle = -90; } catch (rotErr) {}
 
     // 4. Cover Page Footer (W:210mm, H:25.63mm)
     var footerH = 25.63;
