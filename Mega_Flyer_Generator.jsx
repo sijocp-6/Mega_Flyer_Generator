@@ -50,7 +50,15 @@ var ASSET_PATHS = {
     shopOpens: "E:\\PERSONAL TEMP\\ELEMENTS\\Tag Asets\\Links\\Shope Opens.psd",
     logos: {
         alQuoz: "E:\\PERSONAL TEMP\\ELEMENTS\\Al Madina.png",
-        mangoMarket6: "E:\\PERSONAL TEMP\\ELEMENTS\\Mango.png"
+        mangoMarket6: "E:\\PERSONAL TEMP\\ELEMENTS\\Mango.png",
+        bazaarTownMall: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\Bazzaar.ai"
+    },
+    bazaar: {
+        logo: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\Bazzaar.ai",
+        badge1To10: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\1 to 10.ai",
+        frontFooter: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\Front Page Footer.ai",
+        innerFooter: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\Inner Footer.ai",
+        innerHeader: "E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\Inner Footer Header.ai"
     },
     footers: {
         alQuozFront: "E:\\PERSONAL TEMP\\ELEMENTS\\Al Quoz Footers\\Front Page Footer-01.png",
@@ -1342,6 +1350,18 @@ function getTemplateDimensions(config) {
         dims.firstPageFooterHeight = dims.alQuozFirstFooterHeight;
         dims.firstPageProductTop = dims.marginSize + dims.firstPageHeaderHeight + 1;
         dims.firstPageHeaderCenterY = dims.marginSize + (dims.firstPageHeaderHeight / 2);
+    } else if (config.location && config.location.indexOf("Bazaar") !== -1) {
+        dims.marginSize = 0; // MARGIN NOT NEEDED FOR BAZAAR TOWN MALL PAGES
+        dims.firstPageHeaderWidth = 210;
+        dims.firstPageHeaderHeight = 84;
+        dims.firstPageFooterWidth = 210;
+        dims.firstPageFooterHeight = 25.63;
+        dims.firstPageProductTop = 85;
+        dims.innerPageHeaderWidth = 210;
+        dims.innerPageHeaderHeight = 24.5;
+        dims.otherPageFooterWidth = 210;
+        dims.otherPageFooterHeight = 22.248;
+        dims.tagRightOffset = 10;
     }
     return dims;
 }
@@ -1444,6 +1464,12 @@ function decoratePage(doc, config, pageNum, isLastPage, dims, targetPage) {
     if (config.location.indexOf("Al Quoz") !== -1) logoImagePath = ASSET_PATHS.logos.alQuoz;
     else if (config.location.indexOf("Mango Market 6") !== -1) logoImagePath = ASSET_PATHS.logos.mangoMarket6;
 
+    if (config.location.indexOf("Bazaar") !== -1) {
+        decorateBazaarTownMallPage(page, dims, config, isFirstPage, pageNum, isLastPage);
+        addPriceTags(page, ASSET_PATHS.tags, dims.tagRightOffset);
+        return;
+    }
+
     if (isFirstPage) {
         if (config.location.indexOf("Al Quoz") !== -1 || config.location.indexOf("Mango Market 6") !== -1) {
             decorateAlQuozFirstPage(page, dims, config);
@@ -1489,6 +1515,117 @@ function decoratePage(doc, config, pageNum, isLastPage, dims, targetPage) {
     }
 
     addPriceTags(page, ASSET_PATHS.tags, dims.tagRightOffset);
+}
+
+function decorateBazaarTownMallPage(page, dims, config, isFirstPage, pageNum, isLastPage) {
+    var doc = getParentDocument(page);
+    var pageW = PAGE_WIDTH || 210;
+    var pageH = PAGE_HEIGHT || 297;
+    if (config.pageSize === "A3") { pageW = 297; pageH = 420; }
+    else if (config.pageSize === "A4+") { pageW = 230; pageH = 330; }
+
+    addSelectedPageBackground(page, config);
+
+    if (isFirstPage) {
+        // --- COVER / FIRST PAGE (ZERO MARGINS, FLUSH TO EDGES) ---
+
+        // 1. Black Vector Curved Header Polygon
+        var poly = page.polygons.add();
+        var path = poly.paths[0];
+
+        var curveX = pageW * 0.58;
+        var curveY = 73;
+        var handleDx = 18;
+        var handleDy = 6;
+
+        path.entirePath = [
+            [0, 0],
+            [0, 84],
+            [[curveX - handleDx, curveY + handleDy], [curveX, curveY], [curveX + handleDx, curveY - handleDy]],
+            [pageW, 0]
+        ];
+
+        poly.fillColor = getCMYKSwatch(doc, "HeaderBlack", COLOR_ORIGINAL_BLACK);
+        poly.strokeColor = getSwatch(doc, "None");
+
+        // 2. Bazaar Logo (Bazzaar.ai) at Top-Right
+        var logoFile = new File("E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\Bazzaar.ai");
+        if (logoFile.exists) {
+            var logoFrame = page.rectangles.add({
+                geometricBounds: ["4mm", "125mm", "22mm", "202mm"],
+                strokeWeight: 0,
+                fillColor: "None"
+            });
+            try {
+                logoFrame.place(logoFile);
+                logoFrame.fit(FitOptions.PROPORTIONALLY);
+            } catch (e) {}
+        }
+
+        // 3. "1 to 10" Badge Graphic (1 to 10.ai) on Right Overlap
+        var badgeFile = new File("E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\1 to 10.ai");
+        if (badgeFile.exists) {
+            var badgeFrame = page.rectangles.add({
+                geometricBounds: ["12mm", "120mm", "85mm", "200mm"],
+                strokeWeight: 0,
+                fillColor: "None"
+            });
+            try {
+                badgeFrame.place(badgeFile);
+                badgeFrame.fit(FitOptions.PROPORTIONALLY);
+                badgeFrame.bringToFront();
+            } catch (e) {}
+        }
+
+        // 4. First Page Footer (W: 210 mm, H: 25.63 mm, FLUSH TO BOTTOM)
+        var footerFile = new File("E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\Front Page Footer.ai");
+        var footerH = 25.63;
+        var footerY1 = pageH - footerH;
+        var footerFrame = page.rectangles.add({
+            geometricBounds: [footerY1, 0, pageH, pageW],
+            strokeWeight: 0,
+            fillColor: "None"
+        });
+        if (footerFile.exists) {
+            try {
+                footerFrame.place(footerFile);
+                footerFrame.fit(FitOptions.FILL_PROPORTIONALLY);
+            } catch (e) {}
+        }
+    } else {
+        // --- INNER PAGES (PAGE 2+) (ZERO MARGINS FOR HEADER & FOOTER) ---
+
+        // 1. Inner Page Header (W: 210 mm, H: 24.5 mm, FLUSH TO TOP)
+        var innerHeaderFile = new File("E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\Inner Footer Header.ai");
+        var headerH = 24.5;
+        var headerFrame = page.rectangles.add({
+            geometricBounds: [0, 0, headerH, pageW],
+            strokeWeight: 0,
+            fillColor: "None"
+        });
+        if (innerHeaderFile.exists) {
+            try {
+                headerFrame.place(innerHeaderFile);
+                headerFrame.fit(FitOptions.FILL_PROPORTIONALLY);
+            } catch (e) {}
+        }
+
+        // 2. Inner Page Footer (W: 210 mm, H: 22.248 mm, FLUSH TO BOTTOM)
+        var innerFooterFile = new File("E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\Inner Footer.ai");
+        var footerH = 22.248;
+        var footerY1 = pageH - footerH;
+        var footerFrame = page.rectangles.add({
+            geometricBounds: [footerY1, 0, pageH, pageW],
+            strokeWeight: 0,
+            fillColor: "None"
+        });
+        if (innerFooterFile.exists) {
+            try {
+                footerFrame.place(innerFooterFile);
+                footerFrame.fit(FitOptions.FILL_PROPORTIONALLY);
+            } catch (e) {}
+        }
+    }
 }
 
 function generateFixedTemplates(config) {
