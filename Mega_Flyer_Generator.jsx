@@ -1574,11 +1574,18 @@ function decorateBazaarTownMallPage(page, dims, config, isFirstPage, pageNum, is
         poly.fillColor = getCMYKSwatch(doc, "HeaderBlack", COLOR_ORIGINAL_BLACK);
         poly.strokeColor = getSwatch(doc, "None");
 
-        // 2. Bazaar Logo (Bazzaar.ai) at Top-Right
+        // 2. Bazaar Logo (Bazzaar.ai) at Top-Right (W: 55.071 mm, H: 7.435 mm)
         var logoFile = new File("E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\Bazzaar.ai");
         if (logoFile.exists) {
+            var logoW = 55.071;
+            var logoH = 7.435;
+            var logoX2 = pageW - 8;
+            var logoX1 = logoX2 - logoW;
+            var logoY1 = 4;
+            var logoY2 = logoY1 + logoH;
+
             var logoFrame = page.rectangles.add({
-                geometricBounds: ["4mm", "125mm", "22mm", "202mm"],
+                geometricBounds: [logoY1 + "mm", logoX1 + "mm", logoY2 + "mm", logoX2 + "mm"],
                 strokeWeight: 0,
                 fillColor: "None"
             });
@@ -1588,11 +1595,18 @@ function decorateBazaarTownMallPage(page, dims, config, isFirstPage, pageNum, is
             } catch (e) {}
         }
 
-        // 3. "1 to 10" Badge Graphic (1 to 10.ai) on Right Overlap
+        // 3. "1 to 10" Badge Graphic (1 to 10.ai) on Right Overlap (W: 76.096 mm, H: 68.997 mm)
         var badgeFile = new File("E:\\PERSONAL TEMP\\ELEMENTS\\BAZAAR\\new\\1 to 10.ai");
         if (badgeFile.exists) {
+            var badgeW = 76.096;
+            var badgeH = 68.997;
+            var badgeX2 = pageW - 8;
+            var badgeX1 = badgeX2 - badgeW;
+            var badgeY1 = 12;
+            var badgeY2 = badgeY1 + badgeH;
+
             var badgeFrame = page.rectangles.add({
-                geometricBounds: ["12mm", "120mm", "85mm", "200mm"],
+                geometricBounds: [badgeY1 + "mm", badgeX1 + "mm", badgeY2 + "mm", badgeX2 + "mm"],
                 strokeWeight: 0,
                 fillColor: "None"
             });
